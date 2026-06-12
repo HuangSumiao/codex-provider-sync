@@ -30,7 +30,7 @@ public sealed class SqliteStateService
         command.CommandText = """
             SELECT
               CASE
-                WHEN model_provider IS NULL OR model_provider = '' THEN '(missing)'
+                WHEN model_provider IS NULL OR model_provider = '' THEN '（缺失）'
                 ELSE model_provider
               END AS model_provider,
               archived,
@@ -78,7 +78,7 @@ public sealed class SqliteStateService
         }
         catch (Exception error)
         {
-            throw WrapSqliteBusyError(error, "update session provider metadata");
+            throw WrapSqliteBusyError(error, "更新会话提供方元数据");
         }
     }
 
@@ -140,7 +140,7 @@ public sealed class SqliteStateService
                 }
             }
 
-            throw WrapSqliteBusyError(error, "update session provider metadata");
+            throw WrapSqliteBusyError(error, "更新会话提供方元数据");
         }
     }
 
@@ -177,7 +177,7 @@ public sealed class SqliteStateService
         }
 
         return new InvalidOperationException(
-            $"Unable to {action} because state_5.sqlite is currently in use. Close Codex and the Codex app, then retry. Original error: {sqliteError.Message}",
+            $"无法{action}，因为 state_5.sqlite 正在被占用。请关闭 Codex CLI、Codex App、app-server 和相关终端后重试。原始错误: {sqliteError.Message}",
             sqliteError);
     }
 }

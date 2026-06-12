@@ -17,7 +17,7 @@ public sealed class CodexHomeService
     {
         if (!Directory.Exists(codexHome))
         {
-            throw new DirectoryNotFoundException($"Codex home was not found: {codexHome}");
+            throw new DirectoryNotFoundException($"未找到 Codex 目录: {codexHome}");
         }
 
         return Task.CompletedTask;

@@ -36,9 +36,9 @@
 GUI 版本会：
 
 - 扫描当前 `.codex` 目录
-- 展示 rollout files 和 SQLite 的 provider 分布
-- 自动汇总已检测到和已保存的 provider
-- 允许你选择目标 provider 后一键执行
+- 展示 Rollout 文件和 SQLite 的提供方分布
+- 自动汇总已检测到和已保存的提供方
+- 允许你选择目标提供方后一键执行
 - 可选同时改 `config.toml` 根级 `model_provider`
 - 默认自动保留最近 5 份由本工具创建的备份，并支持自定义保留数
 - 支持手动清理旧备份
@@ -65,9 +65,9 @@ npm install -g github:Dailin521/codex-provider-sync
 GUI 方式：
 
 - 从 Releases 下载 `CodexProviderSync.exe`
-- 打开后先点 `Refresh`
-- 选择目标 Provider
-- 点击 `Execute`
+- 打开后先点 `刷新`
+- 选择目标提供方
+- 点击 `立即同步`
 
 如果你已经用自己的方式切好了 provider 或认证状态，直接执行：
 
@@ -126,17 +126,17 @@ codex-provider prune-backups --keep 5
 3. 如果我明确说要切到某个 provider，就改为运行 `codex-provider switch <provider-id>`。
 4. 如果提示 `state_5.sqlite` 正在被占用，就提醒我先关闭 Codex / Codex App / app-server 再重试。
 5. 如果 sync 跳过了被锁住的 rollout 文件，就告诉我哪些文件被跳过了，并提醒我稍后再补跑一次 `codex-provider sync`。
-6. 最后总结 rollout files 和 SQLite 里的 provider 状态。
+6. 最后总结 Rollout 文件和 SQLite 里的提供方状态。
 ```
 
 如果用户更倾向于 GUI，也可以让 AI 这样引导：
 
 1. 打开 `CodexProviderSync.exe`
 2. 确认顶部 `.codex` 路径
-3. 点击 `Refresh`
-4. 在列表中选中目标 Provider
-5. 如果还要改 `config.toml` 根级 provider，再勾选右侧复选框
-6. 点击 `Execute`
+3. 点击 `刷新`
+4. 在列表中选中目标提供方
+5. 如果还要改 `config.toml` 根级提供方，再勾选右侧复选框
+6. 点击 `立即同步`
 7. 查看底部日志区里的 backup 路径、更新数量和被跳过的锁文件
 
 快速对应关系：
@@ -150,10 +150,10 @@ codex-provider prune-backups --keep 5
 ## 命令说明
 
 - `codex-provider status`
-  - 显示当前 provider，以及 rollout 文件和 SQLite 里的 provider 分布
+- 显示当前提供方，以及 Rollout 文件和 SQLite 里的提供方分布
 - `codex-provider sync`
   - 把历史会话同步到当前 provider
-  - `--provider <id>` 可手动指定目标 provider
+  - `--provider <id>` 可手动指定目标提供方
   - 如果根级 `model_provider` 缺失，会默认按 `openai` 处理
 - `codex-provider switch <provider-id>`
   - 修改 `config.toml` 根级 `model_provider`

@@ -8,9 +8,10 @@ public sealed class MainForm : Form
     private readonly CodexSyncService _syncService = new();
     private readonly SettingsService _settingsService = new();
 
+    private readonly MenuStrip _mainMenu = new();
     private readonly ComboBox _codexHomeCombo = new() { Dock = DockStyle.Fill, DropDownStyle = ComboBoxStyle.DropDown };
-    private readonly Button _browseButton = new() { Text = "Browse...", AutoSize = true };
-    private readonly Button _refreshButton = new() { Text = "Refresh", AutoSize = true };
+    private readonly Button _browseButton = new() { Text = "浏览...", AutoSize = true };
+    private readonly Button _refreshButton = new() { Text = "刷新", AutoSize = true };
     private readonly RichTextBox _statusBox = new()
     {
         Dock = DockStyle.Fill,
@@ -61,7 +62,7 @@ public sealed class MainForm : Form
     private readonly Button _restoreButton = new() { Text = "恢复备份", Dock = DockStyle.Fill, Height = 40 };
     private readonly Button _openBackupButton = new() { Text = "打开备份目录", Dock = DockStyle.Fill, Height = 40 };
     private readonly Button _pruneBackupsButton = new() { Text = "清理旧备份", Dock = DockStyle.Fill, Height = 40 };
-    private readonly Label _busyLabel = new() { AutoSize = true, ForeColor = Color.DarkGreen, Text = "Ready" };
+    private readonly Label _busyLabel = new() { AutoSize = true, ForeColor = Color.DarkGreen, Text = "就绪" };
     private readonly Label _warningLine1 = new()
     {
         AutoSize = false,
@@ -96,11 +97,11 @@ public sealed class MainForm : Form
 
     public MainForm()
     {
-        Text = "Codex Provider Sync";
+        Text = "Codex 提供方同步工具";
         MinimumSize = new Size(1180, 760);
         StartPosition = FormStartPosition.CenterScreen;
 
-        _providerList.Columns.Add("Provider", 180);
+        _providerList.Columns.Add("提供方 ID", 180);
         _providerList.Columns.Add("来源", 180);
         _providerList.Columns.Add("当前", 70);
         _providerList.Columns.Add("手动", 70);
@@ -124,29 +125,89 @@ public sealed class MainForm : Form
 
     private void BuildLayout()
     {
-        TableLayoutPanel root = new()
+        TableLayoutPanel outer = new()
+        {
+            Dock = DockStyle.Fill,
+            ColumnCount = 1,
+            RowCount = 2
+        };
+        outer.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+        outer.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
+
+        TableLayoutPanel content = new()
         {
             Dock = DockStyle.Fill,
             ColumnCount = 1,
             RowCount = 3,
             Padding = new Padding(12)
         };
-        root.RowStyles.Add(new RowStyle(SizeType.AutoSize));
-        root.RowStyles.Add(new RowStyle(SizeType.Percent, 68));
-        root.RowStyles.Add(new RowStyle(SizeType.Percent, 32));
+        content.RowStyles.Add(new RowStyle(SizeType.AutoSize));
+        content.RowStyles.Add(new RowStyle(SizeType.Percent, 68));
+        content.RowStyles.Add(new RowStyle(SizeType.Percent, 32));
 
-        root.Controls.Add(BuildTopPanel(), 0, 0);
-        root.Controls.Add(BuildMainPanel(), 0, 1);
-        root.Controls.Add(BuildLogPanel(), 0, 2);
+        BuildMainMenu();
+        outer.Controls.Add(_mainMenu, 0, 0);
+        content.Controls.Add(BuildTopPanel(), 0, 0);
+        content.Controls.Add(BuildMainPanel(), 0, 1);
+        content.Controls.Add(BuildLogPanel(), 0, 2);
+        outer.Controls.Add(content, 0, 1);
 
-        Controls.Add(root);
+        MainMenuStrip = _mainMenu;
+        Controls.Add(outer);
+    }
+
+    private void BuildMainMenu()
+    {
+        _mainMenu.Dock = DockStyle.Fill;
+        _mainMenu.Padding = new Padding(0);
+
+        ToolStripMenuItem fileMenu = new("文件(&F)");
+        fileMenu.DropDownItems.Add(new ToolStripMenuItem("选择 .codex 目录...", null, async (_, _) => await BrowseCodexHomeAsync()));
+        fileMenu.DropDownItems.Add(new ToolStripMenuItem("刷新状态", null, async (_, _) => await RefreshStatusAsync())
+        {
+            ShortcutKeys = Keys.F5
+        });
+        fileMenu.DropDownItems.Add(new ToolStripSeparator());
+        fileMenu.DropDownItems.Add(new ToolStripMenuItem("打开备份目录", null, (_, _) => OpenBackupFolder()));
+        fileMenu.DropDownItems.Add(new ToolStripMenuItem("恢复备份...", null, async (_, _) => await RestoreBackupAsync()));
+        fileMenu.DropDownItems.Add(new ToolStripMenuItem("清理旧备份...", null, async (_, _) => await PruneBackupsAsync()));
+        fileMenu.DropDownItems.Add(new ToolStripSeparator());
+        fileMenu.DropDownItems.Add(new ToolStripMenuItem("退出", null, (_, _) => Close()));
+
+        ToolStripMenuItem editMenu = new("编辑(&E)");
+        editMenu.DropDownItems.Add(new ToolStripMenuItem("撤销", null, (_, _) => UndoActiveEdit())
+        {
+            ShortcutKeys = Keys.Control | Keys.Z
+        });
+        editMenu.DropDownItems.Add(new ToolStripSeparator());
+        editMenu.DropDownItems.Add(new ToolStripMenuItem("剪切", null, (_, _) => CutActiveSelection())
+        {
+            ShortcutKeys = Keys.Control | Keys.X
+        });
+        editMenu.DropDownItems.Add(new ToolStripMenuItem("复制", null, (_, _) => CopyActiveSelection())
+        {
+            ShortcutKeys = Keys.Control | Keys.C
+        });
+        editMenu.DropDownItems.Add(new ToolStripMenuItem("粘贴", null, (_, _) => PasteActiveText())
+        {
+            ShortcutKeys = Keys.Control | Keys.V
+        });
+        editMenu.DropDownItems.Add(new ToolStripMenuItem("全选", null, (_, _) => SelectAllActiveText())
+        {
+            ShortcutKeys = Keys.Control | Keys.A
+        });
+        editMenu.DropDownItems.Add(new ToolStripSeparator());
+        editMenu.DropDownItems.Add(new ToolStripMenuItem("清空日志", null, (_, _) => _logBox.Clear()));
+
+        _mainMenu.Items.Add(fileMenu);
+        _mainMenu.Items.Add(editMenu);
     }
 
     private Control BuildTopPanel()
     {
         GroupBox group = new()
         {
-            Text = "Codex Home",
+            Text = ".codex 目录",
             Dock = DockStyle.Top,
             AutoSize = true,
             AutoSizeMode = AutoSizeMode.GrowAndShrink
@@ -208,7 +269,7 @@ public sealed class MainForm : Form
 
     private Control BuildProviderGroup()
     {
-        GroupBox group = new() { Text = "Provider 列表", Dock = DockStyle.Fill };
+        GroupBox group = new() { Text = "提供方列表", Dock = DockStyle.Fill };
         TableLayoutPanel panel = new()
         {
             Dock = DockStyle.Fill,
@@ -242,7 +303,7 @@ public sealed class MainForm : Form
         hintPanel.Controls.Add(_removeProviderButton);
         hintPanel.Controls.Add(new Label
         {
-            Text = "Refresh 时会把扫描到的新 Provider 自动并入持久化列表",
+            Text = "刷新时会把扫描到的新提供方自动并入持久化列表",
             AutoSize = true,
             Margin = new Padding(12, 8, 0, 0),
             ForeColor = SystemColors.GrayText
@@ -276,7 +337,7 @@ public sealed class MainForm : Form
         panel.RowStyles.Add(new RowStyle(SizeType.Absolute, 44));
         panel.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
 
-        panel.Controls.Add(new Label { Text = "目标 Provider", AutoSize = true }, 0, 0);
+        panel.Controls.Add(new Label { Text = "目标提供方", AutoSize = true }, 0, 0);
         panel.Controls.Add(_selectedProviderValue, 0, 1);
         panel.Controls.Add(BuildUpdateConfigPanel(), 0, 2);
         panel.Controls.Add(BuildWarningPanel(), 0, 3);
@@ -402,7 +463,7 @@ public sealed class MainForm : Form
     private async Task RefreshStatusAsync()
     {
         string codexHome = CurrentCodexHome();
-        await RunBusyAsync("Refreshing...", () => RefreshStatusCoreAsync(codexHome));
+        await RunBusyAsync("正在刷新...", () => RefreshStatusCoreAsync(codexHome));
     }
 
     private async Task BrowseCodexHomeAsync()
@@ -461,7 +522,7 @@ public sealed class MainForm : Form
         string provider = _manualProviderText.Text.Trim();
         if (string.IsNullOrWhiteSpace(provider))
         {
-            MessageBox.Show(this, "请输入要添加的 Provider ID。", Text, MessageBoxButtons.OK, MessageBoxIcon.Information);
+            MessageBox.Show(this, "请输入要添加的提供方 ID。", Text, MessageBoxButtons.OK, MessageBoxIcon.Information);
             return;
         }
 
@@ -470,7 +531,7 @@ public sealed class MainForm : Form
         _manualProviderText.Clear();
         ReloadProviderList();
         SelectProvider(provider);
-        AppendLog($"[{DateTime.Now:yyyy-MM-dd HH:mm:ss}] 已添加手动 Provider: {provider}");
+        AppendLog($"[{DateTime.Now:yyyy-MM-dd HH:mm:ss}] 已添加手动提供方: {provider}");
     }
 
     private async Task RemoveManualProviderAsync()
@@ -478,7 +539,7 @@ public sealed class MainForm : Form
         string? provider = SelectedProvider();
         if (string.IsNullOrWhiteSpace(provider))
         {
-            MessageBox.Show(this, "请先选择要删除的 Provider。", Text, MessageBoxButtons.OK, MessageBoxIcon.Information);
+            MessageBox.Show(this, "请先选择要删除的提供方。", Text, MessageBoxButtons.OK, MessageBoxIcon.Information);
             return;
         }
 
@@ -486,7 +547,7 @@ public sealed class MainForm : Form
         await _settingsService.SaveAsync(_settings);
         ReloadProviderList();
         SelectProvider(_currentStatus?.CurrentProvider.Provider);
-        AppendLog($"[{DateTime.Now:yyyy-MM-dd HH:mm:ss}] 已删除手动 Provider: {provider}");
+        AppendLog($"[{DateTime.Now:yyyy-MM-dd HH:mm:ss}] 已删除手动提供方: {provider}");
     }
 
     private async Task ExecuteSyncOrSwitchAsync()
@@ -494,7 +555,7 @@ public sealed class MainForm : Form
         string? provider = SelectedProvider();
         if (string.IsNullOrWhiteSpace(provider))
         {
-            MessageBox.Show(this, "请先选择目标 Provider。", Text, MessageBoxButtons.OK, MessageBoxIcon.Information);
+            MessageBox.Show(this, "请先选择目标提供方。", Text, MessageBoxButtons.OK, MessageBoxIcon.Information);
             return;
         }
 
@@ -503,7 +564,7 @@ public sealed class MainForm : Form
             return;
         }
 
-        await RunBusyAsync("Executing...", async () =>
+        await RunBusyAsync("正在执行...", async () =>
         {
             string codexHome = CurrentCodexHome();
             int backupRetentionCount = CurrentBackupRetentionCount();
@@ -530,7 +591,7 @@ public sealed class MainForm : Form
 
         using FolderBrowserDialog dialog = new()
         {
-            Description = "选择要恢复的 backup 目录",
+            Description = "选择要恢复的备份目录",
             UseDescriptionForTitle = true,
             InitialDirectory = initialBackupDir,
             ShowNewFolderButton = false
@@ -543,7 +604,7 @@ public sealed class MainForm : Form
 
         DialogResult confirm = MessageBox.Show(
             this,
-            $"确认恢复以下备份？{Environment.NewLine}{Environment.NewLine}{dialog.SelectedPath}{Environment.NewLine}{Environment.NewLine}这会覆盖当前的 config、SQLite 和 rollout session_meta。",
+            $"确认恢复以下备份？{Environment.NewLine}{Environment.NewLine}{dialog.SelectedPath}{Environment.NewLine}{Environment.NewLine}这会覆盖当前的 config.toml、SQLite 和 Rollout 会话元数据。",
             Text,
             MessageBoxButtons.OKCancel,
             MessageBoxIcon.Warning);
@@ -552,12 +613,12 @@ public sealed class MainForm : Form
             return;
         }
 
-        if (!ConfirmCodexClosed("恢复 backup 前，请先关闭已打开的 Codex CLI、Codex App、app-server 和相关终端。是否继续？"))
+        if (!ConfirmCodexClosed("恢复备份前，请先关闭已打开的 Codex CLI、Codex App、app-server 和相关终端。是否继续？"))
         {
             return;
         }
 
-        await RunBusyAsync("Restoring...", async () =>
+        await RunBusyAsync("正在恢复...", async () =>
         {
             string codexHome = CurrentCodexHome();
             RestoreResult result = await Task.Run(async () => await _syncService.RunRestoreAsync(codexHome, dialog.SelectedPath));
@@ -588,7 +649,7 @@ public sealed class MainForm : Form
             return;
         }
 
-        await RunBusyAsync("Cleaning backups...", async () =>
+        await RunBusyAsync("正在清理备份...", async () =>
         {
             string codexHome = CurrentCodexHome();
             BackupPruneResult result = await Task.Run(async () => await _syncService.RunPruneBackupsAsync(codexHome, CurrentBackupRetentionCount()));
@@ -629,9 +690,9 @@ public sealed class MainForm : Form
                     Tag = option.Id
                 };
                 item.SubItems.Add(TextFormatter.FormatProviderSources(option));
-                item.SubItems.Add(option.IsCurrentProvider ? "Yes" : string.Empty);
-                item.SubItems.Add(option.IsManual ? "Yes" : string.Empty);
-                item.SubItems.Add(option.IsSaved ? "Yes" : string.Empty);
+                item.SubItems.Add(option.IsCurrentProvider ? "是" : string.Empty);
+                item.SubItems.Add(option.IsManual ? "是" : string.Empty);
+                item.SubItems.Add(option.IsSaved ? "是" : string.Empty);
                 _providerList.Items.Add(item);
             }
         }
@@ -755,7 +816,7 @@ public sealed class MainForm : Form
         }
         finally
         {
-            SetBusy(false, "Ready");
+            SetBusy(false, "就绪");
         }
     }
 
@@ -789,6 +850,109 @@ public sealed class MainForm : Form
         _logBox.AppendText(message);
         _logBox.SelectionStart = _logBox.TextLength;
         _logBox.ScrollToCaret();
+    }
+
+    private void UndoActiveEdit()
+    {
+        if (_manualProviderText.ContainsFocus && _manualProviderText.CanUndo)
+        {
+            _manualProviderText.Undo();
+        }
+    }
+
+    private void CutActiveSelection()
+    {
+        if (_manualProviderText.ContainsFocus)
+        {
+            _manualProviderText.Cut();
+            return;
+        }
+
+        if (_codexHomeCombo.ContainsFocus && !string.IsNullOrEmpty(_codexHomeCombo.SelectedText))
+        {
+            Clipboard.SetText(_codexHomeCombo.SelectedText);
+            _codexHomeCombo.SelectedText = string.Empty;
+        }
+    }
+
+    private void CopyActiveSelection()
+    {
+        if (_statusBox.ContainsFocus)
+        {
+            _statusBox.Copy();
+            return;
+        }
+
+        if (_logBox.ContainsFocus)
+        {
+            _logBox.Copy();
+            return;
+        }
+
+        if (_manualProviderText.ContainsFocus)
+        {
+            _manualProviderText.Copy();
+            return;
+        }
+
+        if (_codexHomeCombo.ContainsFocus && !string.IsNullOrEmpty(_codexHomeCombo.SelectedText))
+        {
+            Clipboard.SetText(_codexHomeCombo.SelectedText);
+            return;
+        }
+
+        if (_providerList.ContainsFocus && _providerList.SelectedItems.Count > 0)
+        {
+            IEnumerable<string> rows = _providerList.SelectedItems
+                .Cast<ListViewItem>()
+                .Select(item => string.Join("\t", item.SubItems.Cast<ListViewItem.ListViewSubItem>().Select(subItem => subItem.Text)));
+            Clipboard.SetText(string.Join(Environment.NewLine, rows));
+        }
+    }
+
+    private void PasteActiveText()
+    {
+        if (!Clipboard.ContainsText())
+        {
+            return;
+        }
+
+        if (_manualProviderText.ContainsFocus)
+        {
+            _manualProviderText.Paste();
+            return;
+        }
+
+        if (_codexHomeCombo.ContainsFocus)
+        {
+            _codexHomeCombo.SelectedText = Clipboard.GetText();
+        }
+    }
+
+    private void SelectAllActiveText()
+    {
+        if (_statusBox.ContainsFocus)
+        {
+            _statusBox.SelectAll();
+            return;
+        }
+
+        if (_logBox.ContainsFocus)
+        {
+            _logBox.SelectAll();
+            return;
+        }
+
+        if (_manualProviderText.ContainsFocus)
+        {
+            _manualProviderText.SelectAll();
+            return;
+        }
+
+        if (_codexHomeCombo.ContainsFocus)
+        {
+            _codexHomeCombo.SelectAll();
+        }
     }
 
     private bool ConfirmCodexClosed(string message)

@@ -80,7 +80,7 @@ public sealed class CodexSyncService
     {
         if (keepCount < 1)
         {
-            throw new ArgumentOutOfRangeException(nameof(keepCount), keepCount, "keepCount must be 1 or greater for automatic cleanup.");
+            throw new ArgumentOutOfRangeException(nameof(keepCount), keepCount, "自动清理备份的保留数量必须大于等于 1。");
         }
 
         string codexHome = _codexHomeService.NormalizeCodexHome(explicitCodexHome);
@@ -135,7 +135,7 @@ public sealed class CodexSyncService
             }
             catch (Exception error)
             {
-                autoPruneWarning = $"Automatic backup cleanup failed: {error.Message}";
+                autoPruneWarning = $"自动清理备份失败: {error.Message}";
             }
 
             return new SyncResult
@@ -171,7 +171,7 @@ public sealed class CodexSyncService
     {
         if (string.IsNullOrWhiteSpace(provider))
         {
-            throw new InvalidOperationException("Missing provider id. Usage: codex-provider switch <provider-id>");
+            throw new InvalidOperationException("缺少提供方 ID。用法: codex-provider switch <provider-id>");
         }
 
         string codexHome = _codexHomeService.NormalizeCodexHome(explicitCodexHome);
@@ -182,7 +182,7 @@ public sealed class CodexSyncService
         {
             string configuredProviders = string.Join(", ", _configFileService.ListConfiguredProviderIds(originalConfigText));
             throw new InvalidOperationException(
-                $"Provider \"{provider}\" is not available in config.toml. Configure it first or use one of: {configuredProviders}");
+                $"提供方 \"{provider}\" 不在 config.toml 中。请先配置它，或改用以下已配置项之一: {configuredProviders}");
         }
 
         string nextConfigText = _configFileService.SetRootProviderInConfigText(originalConfigText, provider);
@@ -218,7 +218,7 @@ public sealed class CodexSyncService
     {
         if (string.IsNullOrWhiteSpace(backupDir))
         {
-            throw new InvalidOperationException("Missing backup path. Usage: codex-provider restore <backup-dir>");
+            throw new InvalidOperationException("缺少备份路径。用法: codex-provider restore <backup-dir>");
         }
 
         string codexHome = _codexHomeService.NormalizeCodexHome(explicitCodexHome);

@@ -44,7 +44,7 @@ public sealed class SessionRolloutService
                     continue;
                 }
 
-                string currentProvider = payload!["model_provider"]?.GetValue<string>() ?? "(missing)";
+                string currentProvider = payload!["model_provider"]?.GetValue<string>() ?? "（缺失）";
                 Dictionary<string, int> bucket = dirName == "archived_sessions" ? archivedCounts : sessionCounts;
                 bucket[currentProvider] = bucket.TryGetValue(currentProvider, out int count) ? count + 1 : 1;
 
@@ -120,9 +120,9 @@ public sealed class SessionRolloutService
 
         string preview = string.Join(", ", lockedPaths.Take(5));
         int extraCount = lockedPaths.Count - Math.Min(lockedPaths.Count, 5);
-        string suffix = extraCount > 0 ? $" (+{extraCount} more)" : string.Empty;
+        string suffix = extraCount > 0 ? $"（另有 {extraCount} 个）" : string.Empty;
         throw new InvalidOperationException(
-            $"Unable to rewrite rollout files because {lockedPaths.Count} file(s) are currently in use. Close Codex and the Codex app, then retry. Locked file(s): {preview}{suffix}");
+            $"无法改写 Rollout 文件，因为有 {lockedPaths.Count} 个文件正在被占用。请关闭 Codex CLI、Codex App、app-server 和相关终端后重试。被占用文件: {preview}{suffix}");
     }
 
     public async Task<(IReadOnlyList<SessionChange> WritableChanges, IReadOnlyList<SessionChange> LockedChanges)> SplitLockedSessionChangesAsync(
@@ -443,8 +443,18 @@ public sealed class SessionRolloutService
         }
 
         return new IOException(
-            $"Unable to {action} rollout file because it is currently in use. Close Codex and the Codex app, then retry. Locked file: {filePath}",
+            $"无法{FormatRolloutAction(action)} Rollout 文件，因为它正在被占用。请关闭 Codex CLI、Codex App、app-server 和相关终端后重试。被占用文件: {filePath}",
             error);
+    }
+
+    private static string FormatRolloutAction(string action)
+    {
+        return action switch
+        {
+            "read" => "读取",
+            "rewrite" => "改写",
+            _ => action
+        };
     }
 
     private readonly record struct FirstLineRecord(string FirstLine, string Separator, int Offset);

@@ -16,10 +16,10 @@ public sealed class LockService
             if (errorCode == 183)
             {
                 throw new InvalidOperationException(
-                    $"Lock already exists at {lockPath}. Close Codex/App and retry, or remove the stale lock if you are sure no sync is running.");
+                    $"锁目录已存在: {lockPath}。请关闭 Codex CLI、Codex App、app-server 和相关终端后重试；如果确认没有同步任务正在运行，也可以删除这个残留锁。");
             }
 
-            throw new IOException($"Unable to create lock directory at {lockPath}. Win32 error: {errorCode}");
+            throw new IOException($"无法创建锁目录: {lockPath}。Win32 错误码: {errorCode}");
         }
 
         try

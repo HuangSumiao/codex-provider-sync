@@ -90,11 +90,11 @@ public sealed class BackupService
         string normalizedBackupDir = Path.GetFullPath(backupDir);
         BackupMetadataFile metadata = JsonSerializer.Deserialize<BackupMetadataFile>(
             await File.ReadAllTextAsync(Path.Combine(normalizedBackupDir, "metadata.json")),
-            JsonOptions()) ?? throw new InvalidOperationException($"Backup metadata is invalid: {backupDir}");
+            JsonOptions()) ?? throw new InvalidOperationException($"备份元数据无效: {backupDir}");
 
         if (!string.Equals(metadata.CodexHome, codexHome, StringComparison.Ordinal))
         {
-            throw new InvalidOperationException($"Backup was created for {metadata.CodexHome}, not {codexHome}.");
+            throw new InvalidOperationException($"该备份属于 {metadata.CodexHome}，不是当前目录 {codexHome}。");
         }
 
         SessionBackupManifest? sessionManifest = null;
@@ -102,7 +102,7 @@ public sealed class BackupService
         {
             sessionManifest = JsonSerializer.Deserialize<SessionBackupManifest>(
                 await File.ReadAllTextAsync(Path.Combine(normalizedBackupDir, "session-meta-backup.json")),
-                JsonOptions()) ?? throw new InvalidOperationException($"Session backup manifest is invalid: {backupDir}");
+                JsonOptions()) ?? throw new InvalidOperationException($"会话备份清单无效: {backupDir}");
 
             await _sessionRolloutService.AssertSessionFilesWritableAsync(
                 sessionManifest.Files.Select(static entry => entry.Path));
@@ -161,10 +161,10 @@ public sealed class BackupService
 
         SessionBackupManifest sessionManifest = JsonSerializer.Deserialize<SessionBackupManifest>(
             await File.ReadAllTextAsync(manifestPath),
-            JsonOptions()) ?? throw new InvalidOperationException($"Session backup manifest is invalid: {backupDir}");
+            JsonOptions()) ?? throw new InvalidOperationException($"会话备份清单无效: {backupDir}");
         BackupMetadataFile metadata = JsonSerializer.Deserialize<BackupMetadataFile>(
             await File.ReadAllTextAsync(metadataPath),
-            JsonOptions()) ?? throw new InvalidOperationException($"Backup metadata is invalid: {backupDir}");
+            JsonOptions()) ?? throw new InvalidOperationException($"备份元数据无效: {backupDir}");
 
         sessionManifest = new SessionBackupManifest
         {
@@ -224,7 +224,7 @@ public sealed class BackupService
     {
         if (keepCount < 0)
         {
-            throw new ArgumentOutOfRangeException(nameof(keepCount), keepCount, "keepCount must be 0 or greater.");
+            throw new ArgumentOutOfRangeException(nameof(keepCount), keepCount, "备份保留数量必须大于等于 0。");
         }
 
         string backupRoot = AppConstants.DefaultBackupRoot(codexHome);
